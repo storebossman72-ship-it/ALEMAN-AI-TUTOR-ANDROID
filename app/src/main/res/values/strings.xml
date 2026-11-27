@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">Alemán AI Tutor</string>
+    <string name="academy_brand">ALEMAN-AI-TUTOR</string>
+    <string name="academy_tagline">Academia Digital de Alemán · MCER 0–C2</string>
+    <string name="nav_home">Inicio</string>
+    <string name="nav_roadmap">Ruta</string>
+    <string name="nav_classroom">Aula</string>
+    <string name="nav_notebook">Cuaderno</string>
+    <string name="nav_progress">Progreso</string>
+</resources>

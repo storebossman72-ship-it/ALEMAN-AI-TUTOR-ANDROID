@@ -1,0 +1,6 @@
+{
+  "name": "Alemán AI Tutor",
+  "description": "Academia digital de alemán para hispanohablantes con método 5x5, aula virtual, profesor IA con voz, pizarrón digital y currículo desde Módulo 0 hasta C2.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

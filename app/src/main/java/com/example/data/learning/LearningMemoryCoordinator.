@@ -1,0 +1,100 @@
+
+package com.example.data.learning
+
+import com.example.data.local.LearningMemoryDao
+import com.example.data.local.LearningMemoryEntity
+import kotlinx.coroutines.flow.first
+
+class LearningMemoryCoordinator(
+    private val learningMemoryDao: LearningMemoryDao
+) {
+    suspend fun recordExerciseOutcome(
+        topicKey: String,
+        topicLabel: String,
+        competencyName: String,
+        wasCorrect: Boolean,
+        observation: String = ""
+    ) {
+        require(topicKey.isNotBlank())
+        require(topicLabel.isNotBlank())
+        require(competencyName.isNotBlank())
+
+        val previous = learningMemoryDao.findByTopic(topicKey)
+        val correct = (previous?.correctCount ?: 0) +
+            if (wasCorrect) 1 else 0
+        val incorrect = (previous?.incorrectCount ?: 0) +
+            if (wasCorrect) 0 else 1
+
+        val total = correct + incorrect
+        val mastery = correct.toFloat() / total
+
+        val delay = when {
+            !wasCorrect -> DAY
+            mastery >= 0.9f -> 7 * DAY
+            mastery >= 0.7f -> 3 * DAY
+            else -> DAY
+        }
+
+        val notes = listOfNotNull(
+            previous?.observation?.takeIf { it.isNotBlank() },
+            observation.takeIf { it.isNotBlank() }
+        ).takeLast(5).joinToString(" | ")
+
+        learningMemoryDao.upsert(
+            LearningMemoryEntity(
+                id = previous?.id ?: 0L,
+                topicKey = topicKey,
+                topicLabel = topicLabel,
+                competencyName = competencyName,
+                observation = notes,
+                correctCount = correct,
+                incorrectCount = incorrect,
+                mastery = mastery,
+                nextReviewAt = System.currentTimeMillis() + delay,
+                updatedAt = System.currentTimeMillis()
+            )
+        )
+    }
+
+    suspend fun buildTutorContext(): String {
+        val memories = learningMemoryDao.observeAll().first()
+
+        if (memories.isEmpty()) {
+            return "Aún no hay historial. Evalúa al estudiante con paciencia."
+        }
+
+        val now = System.currentTimeMillis()
+        val due = memories.filter {
+            it.nextReviewAt != null && it.nextReviewAt <= now
+        }
+
+        return buildString {
+            appendLine("MEMORIA ACADÉMICA DEL ESTUDIANTE:")
+
+            memories.sortedBy { it.mastery }.take(5).forEach {
+                appendLine(
+                    "- ${it.topicLabel}: ${(it.mastery * 100).toInt()}% de dominio."
+                )
+                appendLine(
+                    "  Aciertos: ${it.correctCount}; errores: ${it.incorrectCount}."
+                )
+                if (it.observation.isNotBlank()) {
+                    appendLine("  Observaciones: ${it.observation}")
+                }
+            }
+
+            if (due.isNotEmpty()) {
+                appendLine(
+                    "Temas pendientes de repaso: " +
+                        due.joinToString { it.topicLabel }
+                )
+            }
+
+            appendLine("Explica los errores en español y adapta la práctica.")
+        }.trim()
+    }
+
+    private companion object {
+        const val DAY = 24L * 60L * 60L * 1000L
+    }
+}
